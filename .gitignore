@@ -1,0 +1,11 @@
+env/
+inverted_index/crawl
+inverted_index/output*/
+index_server/index/inverted_index/
+example/
+tests/__pycache__/
+tests/utils/
+submit.tar.xz
+var/*
+index_server/index.egg-info/
+index_server/index/api/__pycache__/

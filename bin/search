@@ -1,0 +1,84 @@
+#!/bin/bash
+#
+# search
+
+set -Eeuo pipefail
+set -x
+
+usage() {
+    echo "Usage: ./bin/search (start|stop|restart|status)"
+}
+
+status() {
+    set +o pipefail
+    NPROCS=$(pgrep -f "flask --app search run --host 0.0.0.0 --port 8000" | wc -l)
+    set -o pipefail
+
+    if [ "$NPROCS" -eq 1 ]; then
+        echo "index server running"
+        exit
+    elif [ "$NPROCS" -eq 0 ]; then
+        echo "index server stopped"
+        exit 1
+    fi
+}
+
+start() {
+    if [ ! -e "var/search.sqlite3" ]; then
+        echo "Error: can't find search database var/search.sqlite3"
+        echo "Try: ./bin/searchdb"
+        exit 1
+    fi
+
+    set +o pipefail
+    SEARCH_RUNNING=$(pgrep -f "flask --app search run --host 0.0.0.0 --port 8000" | wc -l)
+    set -o pipefail
+
+    if [ "$SEARCH_RUNNING" -eq 1 ]; then
+        echo "Error: search server already running"
+        exit 1
+    fi
+
+    INDEX_STATUS=$(./bin/index status | wc -l)
+
+    if [ "$INDEX_STATUS" -eq 1]; then
+        echo "Error: index server is not running"
+        exit 1
+    fi 
+
+    echo "Starting search server ..."
+    
+    mkdir -p var/log
+    rm -f var/log/search.log
+    flask --app search run --host 0.0.0.0 --port 8000 &> var/log/search.log &
+}
+
+stop() {
+    echo "Stopping search server . . ."
+    pkill -f 'flask --app search run --host 0.0.0.0 --port 8000' || true
+}
+
+if [ "$#" -ne 1 ]; then
+    usage
+    exit 1
+fi
+
+case $1 in
+    "start")
+        start
+        ;;
+    "stop")
+        stop
+        ;;
+    "restart")
+        stop
+        start
+        ;;
+    "status")
+        status
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac
